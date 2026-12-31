@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Obsidian GSync — Sign-in callback</title>
+<style>body{font:16px system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5fa;color:#222}main{max-width:32em;padding:2em;text-align:center}a{display:inline-block;padding:.85em 1.2em;border-radius:.6em;background:#6846ba;color:white;text-decoration:none}a[hidden]{display:none}</style></head>
+<body><main><h1>Obsidian GSync</h1><p id="status">ObsidianのGSync設定からログインを開始してください。</p><a id="open" hidden>Obsidianを開く</a></main>
+<script>
+"use strict";
+(() => {
+  const q = new URLSearchParams(location.search);
+  const code = q.get("code"), error = q.get("error"), state = q.get("state") || "";
+  const msg = document.getElementById("status"), link = document.getElementById("open");
+  if (!code && !error) return;
+  const p = new URLSearchParams();
+  const delimiter = state.indexOf("~");
+  if (delimiter >= 0) {
+    try {
+      let b64 = state.slice(delimiter + 1).replace(/-/g, "+").replace(/_/g, "/");
+      b64 += "=".repeat((4 - b64.length % 4) % 4);
+      const vault = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+      if (vault) p.set("vault", vault);
+    } catch {}
+  }
+  if (code) p.set("code", code);
+  if (state) p.set("state", state);
+  if (error) p.set("error", error);
+  const target = "obsidian://gsync-auth?" + p.toString();
+  try { history.replaceState(null, "", location.pathname); } catch {}
+  link.href = target; link.hidden = false;
+  msg.textContent = error ? "ログインが完了しませんでした。Obsidianに戻ってください。" : "Obsidianに戻ります。自動で開かない場合は下のボタンを押してください。";
+  setTimeout(() => { location.href = target; }, 300);
+})();
+</script></body></html>
